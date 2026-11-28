@@ -191,6 +191,7 @@
 | source | varchar(20) | `techcrunch` \| `theverge` |
 | url | text, unique, not null | 원문 URL(중복 판단 기준) |
 | originalTitle | text | 영어 원제 |
+| author | text | 원문 기사 작성자(RSS에 있을 때만) |
 | imageUrl | text | 썸네일(있을 때만) |
 | publishedAt | timestamptz | 발행일 |
 | titleKo | text, not null | 한국어 제목 |
