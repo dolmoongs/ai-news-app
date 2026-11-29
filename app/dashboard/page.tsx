@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { CategoryFilter, CategoryFilterSkeleton } from "@/components/CategoryFilter";
+import { FetchNewsButton } from "@/components/FetchNewsButton";
 import { NewsEmptyState, NewsList, NewsListSkeleton } from "@/components/NewsList";
 import { getArticles } from "@/lib/articles";
 import { getCategoriesWithCounts, parseCategoryFilter } from "@/lib/categories";
@@ -13,12 +14,15 @@ export const metadata: Metadata = {
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8">
-      {/* 제목은 요청마다 달라지지 않으므로 정적 셸에 들어간다. */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">최신 AI 뉴스</h1>
-        <p className="text-sm break-keep text-muted-foreground">
-          TechCrunch와 The Verge의 AI 기사를 한국어로 요약했습니다.
-        </p>
+      {/* 제목과 가져오기 버튼은 요청마다 달라지지 않으므로 정적 셸에 들어간다. */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">최신 AI 뉴스</h1>
+          <p className="text-sm break-keep text-muted-foreground">
+            TechCrunch와 The Verge의 AI 기사를 한국어로 요약했습니다.
+          </p>
+        </div>
+        <FetchNewsButton />
       </div>
 
       <Suspense
