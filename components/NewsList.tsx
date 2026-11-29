@@ -58,7 +58,7 @@ export function NewsListSkeleton() {
   return (
     <div role="status" className={gridClassName}>
       <span className="sr-only">뉴스를 불러오는 중…</span>
-      {Array.from({ length: 6 }, (_, i) => (
+      {Array.from({ length: 9 }, (_, i) => (
         <div
           key={i}
           aria-hidden

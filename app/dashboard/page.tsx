@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { CategoryFilter, CategoryFilterSkeleton } from "@/components/CategoryFilter";
 import { FetchNewsButton } from "@/components/FetchNewsButton";
 import { NewsEmptyState, NewsList, NewsListSkeleton } from "@/components/NewsList";
+import { Pagination } from "@/components/Pagination";
 import { getArticles } from "@/lib/articles";
-import { getCategoriesWithCounts, parseCategoryFilter } from "@/lib/categories";
+import { getCategoriesWithCounts, parseCategoryFilter, parsePage } from "@/lib/categories";
 
 export const metadata: Metadata = {
   title: "대시보드 | AI 뉴스 수집기",
@@ -45,10 +46,11 @@ async function DashboardContent({
 }: {
   searchParams: PageProps<"/dashboard">["searchParams"];
 }) {
-  const filter = parseCategoryFilter((await searchParams).category);
-  const [{ categories, total, uncategorized }, articles] = await Promise.all([
+  const query = await searchParams;
+  const filter = parseCategoryFilter(query.category);
+  const [{ categories, total, uncategorized }, articlePage] = await Promise.all([
     getCategoriesWithCounts(),
-    getArticles(filter),
+    getArticles(filter, parsePage(query.page)),
   ]);
 
   return (
@@ -59,8 +61,15 @@ async function DashboardContent({
         uncategorized={uncategorized}
         active={filter}
       />
-      {articles.length > 0 ? (
-        <NewsList articles={articles} />
+      {articlePage.items.length > 0 ? (
+        <>
+          <NewsList articles={articlePage.items} />
+          <Pagination
+            filter={filter}
+            page={articlePage.page}
+            pageCount={articlePage.pageCount}
+          />
+        </>
       ) : (
         <NewsEmptyState filtered={total > 0} />
       )}
