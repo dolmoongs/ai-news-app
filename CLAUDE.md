@@ -8,6 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 TechCrunch AI, The Verge AI의 RSS를 버튼을 누를 때 가져와서 Claude가 한국어 제목·3줄 요약·카테고리를 만들고, 카드로 보여 주며 노션에 저장하는 **혼자 쓰는 개인용** Next.js 앱입니다. 요구사항, 데이터 모델, 화면, 마일스톤은 모두 `PRD.md`에 있으며 이 문서가 기준입니다. 구현은 PRD 11장의 마일스톤(M1~M8) 순서대로 진행합니다.
 
+화면을 만들거나 고칠 때는 먼저 **`ui.md`**를 읽고 따릅니다. 이 문서에는 색 토큰, 글자 크기, 간격, 컴포넌트 상태(로딩·성공·실패), 화면 문구, 반응형, 접근성 규칙이 있습니다. 무엇을 만들지는 PRD가 정하고, 어떻게 보이게 할지는 `ui.md`가 정합니다.
+
 ## 명령어
 
 ```bash
