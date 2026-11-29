@@ -197,6 +197,7 @@
 | titleKo | text, not null | 한국어 제목 |
 | summaryKo | text, not null | 한국어 3줄 요약(줄바꿈으로 구분) |
 | categoryId | integer FK → categories.id, **on delete set null** | 값이 null이면 '미분류' |
+| aiProcessedAt | timestamptz | Claude 번역·요약·분류를 마친 시각. null이면 다음 가져오기 때 다시 처리 |
 | notionPageId | text | 노션에 저장한 페이지 ID |
 | notionSavedAt | timestamptz | 노션에 저장한 시각 |
 | createdAt | timestamptz | |

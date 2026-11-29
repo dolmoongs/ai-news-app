@@ -1,21 +1,35 @@
 "use server";
 
-import { inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { requireUser } from "@/lib/auth";
+import { processArticles, type ArticleInput } from "@/lib/claude";
 import { db } from "@/lib/db";
-import { articles, type NewArticle } from "@/lib/db/schema";
+import { articles, categories, type NewArticle } from "@/lib/db/schema";
+import { ensureDefaultCategories } from "@/lib/default-categories";
 import { FEEDS, fetchFeed, type FeedArticle } from "@/lib/feeds";
 
 export type FetchNewsResult =
-  | { status: "ok"; added: number; failedFeeds: string[] }
+  | {
+      status: "ok";
+      // 새로 저장한 기사 수
+      added: number;
+      // 예전에 번역 없이 저장된 기사 중 이번에 번역한 수
+      updated: number;
+      // Claude 처리에 실패한 기사 수(다음 가져오기 때 다시 시도됨)
+      failed: number;
+      failedFeeds: string[];
+    }
   | { status: "error" };
 
+// 한 번에 다시 처리할 미처리 기사 수. 가져오기가 너무 오래 걸리지 않게 제한한다.
+const MAX_REPROCESS = 20;
+
 /**
- * [뉴스 가져오기] 버튼의 서버 액션(PRD FETCH-2, FETCH-3).
- * 두 피드를 동시에 읽고, DB에 없는 URL의 기사만 저장한다.
- * 아직 Claude 처리 전이라 titleKo·summaryKo에는 원문 제목과 RSS 요약을 임시로 넣는다.
+ * [뉴스 가져오기] 버튼의 서버 액션(PRD FETCH-2~5, AI-1~7).
+ * 두 피드를 동시에 읽고, DB에 없는 기사와 아직 번역하지 않은 기사를 Claude로 처리한다.
+ * 처리에 성공한 기사만 저장하므로, 실패한 기사는 다음 가져오기 때 다시 시도된다.
  */
 export async function fetchNews(): Promise<FetchNewsResult> {
   await requireUser();
@@ -40,35 +54,83 @@ export async function fetchNews(): Promise<FetchNewsResult> {
     }
 
     // 같은 URL이 여러 번 나오면 처음 것만 쓴다.
-    const unique = [...new Map(fetched.map((article) => [article.url, article])).values()];
-    if (unique.length === 0) {
-      return { status: "ok", added: 0, failedFeeds };
+    const fetchedByUrl = new Map(fetched.map((article) => [article.url, article]));
+    const unique = [...fetchedByUrl.values()];
+
+    const existingUrls = new Set<string>();
+    if (unique.length > 0) {
+      const existing = await db
+        .select({ url: articles.url })
+        .from(articles)
+        .where(
+          inArray(
+            articles.url,
+            unique.map((article) => article.url),
+          ),
+        );
+      existing.forEach((row) => existingUrls.add(row.url));
+    }
+    const newArticles = unique.filter((article) => !existingUrls.has(article.url));
+
+    // 예전에 Claude 없이 저장했거나 처리에 실패한 기사.
+    const pending = await db
+      .select({
+        id: articles.id,
+        url: articles.url,
+        source: articles.source,
+        originalTitle: articles.originalTitle,
+        titleKo: articles.titleKo,
+        summaryKo: articles.summaryKo,
+      })
+      .from(articles)
+      .where(isNull(articles.aiProcessedAt))
+      .orderBy(sql`${articles.publishedAt} desc nulls last`, desc(articles.id))
+      .limit(MAX_REPROCESS);
+
+    if (newArticles.length === 0 && pending.length === 0) {
+      return { status: "ok", added: 0, updated: 0, failed: 0, failedFeeds };
     }
 
-    const existing = await db
-      .select({ url: articles.url })
-      .from(articles)
-      .where(
-        inArray(
-          articles.url,
-          unique.map((article) => article.url),
-        ),
-      );
-    const existingUrls = new Set(existing.map((row) => row.url));
+    const seeded = await ensureDefaultCategories();
+    const categoryOptions = await db
+      .select({ id: categories.id, name: categories.name, description: categories.description })
+      .from(categories)
+      .orderBy(asc(categories.id));
 
-    const rows: NewArticle[] = unique
-      .filter((article) => !existingUrls.has(article.url))
-      .map((article) => ({
+    const inputs: ArticleInput[] = [
+      ...newArticles.map((article) => ({
+        originalTitle: article.originalTitle,
+        source: article.source,
+        content: article.content,
+      })),
+      ...pending.map((row) => ({
+        originalTitle: row.originalTitle ?? row.titleKo,
+        source: row.source,
+        // 이번 피드에 다시 나왔으면 긴 본문을, 아니면 저장해 둔 RSS 요약을 쓴다.
+        content: fetchedByUrl.get(row.url)?.content ?? row.summaryKo,
+      })),
+    ];
+    const processed = await processArticles(inputs, categoryOptions);
+    const failed = processed.filter((item) => item === null).length;
+    const now = new Date();
+
+    const rows: NewArticle[] = [];
+    newArticles.forEach((article, i) => {
+      const result = processed[i];
+      if (!result) return;
+      rows.push({
         source: article.source,
         url: article.url,
         originalTitle: article.originalTitle,
         author: article.author,
         imageUrl: article.imageUrl,
         publishedAt: article.publishedAt,
-        // Claude 번역·요약 전까지 쓰는 임시 값.
-        titleKo: article.originalTitle,
-        summaryKo: article.summary,
-      }));
+        titleKo: result.titleKo,
+        summaryKo: result.summaryKo,
+        categoryId: result.categoryId,
+        aiProcessedAt: now,
+      });
+    });
 
     let added = 0;
     if (rows.length > 0) {
@@ -81,11 +143,29 @@ export async function fetchNews(): Promise<FetchNewsResult> {
       added = inserted.length;
     }
 
-    if (added > 0) {
-      // 카드 목록과 칩 개수를 다시 그린다.
+    const updates = pending.flatMap((row, i) => {
+      const result = processed[newArticles.length + i];
+      if (!result) return [];
+      return [
+        db
+          .update(articles)
+          .set({
+            titleKo: result.titleKo,
+            summaryKo: result.summaryKo,
+            categoryId: result.categoryId,
+            aiProcessedAt: now,
+          })
+          .where(eq(articles.id, row.id))
+          .returning({ id: articles.id }),
+      ];
+    });
+    const updated = (await Promise.all(updates)).filter((rows) => rows.length > 0).length;
+
+    if (seeded || added > 0 || updated > 0) {
+      // 카드 목록과 칩(카테고리, 개수)을 다시 그린다.
       refresh();
     }
-    return { status: "ok", added, failedFeeds };
+    return { status: "ok", added, updated, failed, failedFeeds };
   } catch (error) {
     console.error("뉴스 가져오기 실패", error);
     return { status: "error" };

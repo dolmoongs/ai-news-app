@@ -46,6 +46,8 @@ export const articles = pgTable(
     categoryId: integer("category_id").references(() => categories.id, {
       onDelete: "set null",
     }),
+    // Claude 번역·요약·분류를 마친 시각. null이면 다음 가져오기 때 다시 처리한다.
+    aiProcessedAt: timestamp("ai_processed_at", { withTimezone: true }),
     notionPageId: text("notion_page_id"),
     notionSavedAt: timestamp("notion_saved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })

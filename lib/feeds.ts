@@ -31,12 +31,15 @@ export type FeedArticle = {
   imageUrl: string | null;
   publishedAt: Date;
   summary: string;
+  /** Claude 번역·요약 입력용 본문. DB에는 저장하지 않는다. */
+  content: string;
 };
 
 // 지난 24시간 안에 발행된 기사 중 피드마다 최신 10건까지만 가져온다.
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_ITEMS_PER_FEED = 10;
 const SUMMARY_MAX_LENGTH = 300;
+const CONTENT_MAX_LENGTH = 3000;
 const FETCH_TIMEOUT_MS = 10_000;
 
 type MediaContent = { $?: { url?: string; medium?: string; type?: string } };
@@ -93,7 +96,12 @@ function toFeedArticle(
   }
 
   const html = item["content:encoded"] ?? item.content ?? "";
-  const summary = truncate(cleanText(item.summary ?? item.contentSnippet ?? stripTags(html)));
+  const summary = truncate(
+    cleanText(item.summary ?? item.contentSnippet ?? stripTags(html)),
+    SUMMARY_MAX_LENGTH,
+  );
+  // 본문이 없으면 RSS 요약이라도 Claude에 넘긴다.
+  const content = truncate(cleanText(html) || summary, CONTENT_MAX_LENGTH);
 
   return {
     source,
@@ -104,6 +112,7 @@ function toFeedArticle(
     publishedAt,
     // summaryKo는 not null이라 RSS에 요약이 없으면 원제를 대신 넣는다.
     summary: summary || originalTitle,
+    content: content || originalTitle,
   };
 }
 
@@ -157,9 +166,9 @@ function decodeEntities(text: string): string {
 }
 
 // 단어 중간에서 자르지 않도록 마지막 공백에서 끊는다.
-function truncate(text: string): string {
-  if (text.length <= SUMMARY_MAX_LENGTH) return text;
-  const cut = text.slice(0, SUMMARY_MAX_LENGTH);
+function truncate(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength);
   const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > SUMMARY_MAX_LENGTH * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+  return `${(lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
