@@ -44,6 +44,7 @@ export async function getArticles(filter: CategoryFilter = "all", requestedPage 
       publishedAt: articles.publishedAt,
       titleKo: articles.titleKo,
       summaryKo: articles.summaryKo,
+      notionPageId: articles.notionPageId,
       categoryName: categories.name,
     })
     .from(articles)

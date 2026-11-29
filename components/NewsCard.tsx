@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 
+import { SaveToNotionButton } from "@/components/SaveToNotionButton";
 import { badgeVariants } from "@/components/ui/badge";
 import { Card, CardFooter } from "@/components/ui/card";
 import { sourceLabels, type ArticleListItem } from "@/lib/articles";
@@ -100,6 +101,7 @@ export function NewsCard({
           <ExternalLink className="size-3.5" aria-hidden />
           <span className="sr-only">(새 탭에서 열림)</span>
         </a>
+        <SaveToNotionButton articleId={article.id} saved={article.notionPageId !== null} />
       </CardFooter>
     </Card>
   );
