@@ -171,3 +171,30 @@ export async function fetchNews(): Promise<FetchNewsResult> {
     return { status: "error" };
   }
 }
+
+export type DeleteNewsResult = { status: "deleted" } | { status: "error" };
+
+/**
+ * 카드 오른쪽 위 [X] 버튼의 서버 액션(PRD LIST-9). 기사를 DB에서 지운다.
+ * 노션에 저장한 페이지는 지우지 않는다.
+ */
+export async function deleteNews(articleId: number): Promise<DeleteNewsResult> {
+  await requireUser();
+
+  // 서버 액션은 누구나 호출할 수 있는 엔드포인트이므로 인자를 다시 확인한다.
+  if (!Number.isSafeInteger(articleId) || articleId <= 0) {
+    return { status: "error" };
+  }
+
+  try {
+    // 다른 탭에서 이미 지웠으면 지울 행이 없지만, 화면만 맞추면 되므로 성공으로 본다.
+    await db.delete(articles).where(eq(articles.id, articleId));
+
+    // 카드가 사라지고 칩의 기사 수와 페이지 나누기도 맞도록 목록을 다시 그린다.
+    refresh();
+    return { status: "deleted" };
+  } catch (error) {
+    console.error("뉴스 삭제 실패", error);
+    return { status: "error" };
+  }
+}

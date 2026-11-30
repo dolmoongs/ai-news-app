@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 
+import { DeleteNewsButton } from "@/components/DeleteNewsButton";
 import { SaveToNotionButton } from "@/components/SaveToNotionButton";
 import { badgeVariants } from "@/components/ui/badge";
 import { Card, CardFooter } from "@/components/ui/card";
@@ -33,7 +34,7 @@ export function NewsCard({
     .filter(Boolean);
 
   return (
-    <Card className="h-full gap-0 py-0">
+    <Card className="relative h-full gap-0 py-0">
       {article.imageUrl && (
         // RSS 이미지는 호스트가 제각각이라 최적화 없이 원본 주소를 그대로 쓴다.
         // 제목이 바로 아래에 있으므로 장식용 이미지로 둔다(alt="").
@@ -48,8 +49,20 @@ export function NewsCard({
         />
       )}
 
+      {/*
+        카드 오른쪽 위에 고정한다. 썸네일이 있으면 그 위에, 없으면 메타 줄 오른쪽에 놓인다.
+        top-4 + size-7의 가운데(30px)가 본문 여백 p-5 + 배지 h-5의 가운데와 같아서 메타 줄과 높이가 맞는다.
+      */}
+      <DeleteNewsButton articleId={article.id} className="absolute top-4 right-4 z-10" />
+
       <div className="flex flex-1 flex-col gap-3 p-5">
-        <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+        <div
+          className={cn(
+            "flex min-w-0 items-center gap-2 text-xs text-muted-foreground",
+            // 썸네일이 없으면 [X] 버튼이 메타 줄 오른쪽에 놓이므로 그만큼 비운다.
+            !article.imageUrl && "pr-8",
+          )}
+        >
           {article.categoryName ? (
             // Badge 컴포넌트는 Base UI 훅을 쓰므로, 서버 컴포넌트에서는 스타일만 가져다 쓴다.
             <span className={cn(badgeVariants({ variant: "secondary" }), "max-w-40")}>
