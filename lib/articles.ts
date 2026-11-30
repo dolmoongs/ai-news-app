@@ -1,7 +1,7 @@
-import { count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { requireUser } from "@/lib/auth";
-import type { CategoryFilter } from "@/lib/categories";
+import type { DashboardQuery } from "@/lib/dashboard-url";
 import { db } from "@/lib/db";
 import { articles, categories, type ArticleSource } from "@/lib/db/schema";
 
@@ -17,19 +17,47 @@ export type ArticlePage = Awaited<ReturnType<typeof getArticles>>;
 export type ArticleListItem = ArticlePage["items"][number];
 
 /**
- * 대시보드에 보여 줄 기사 한 페이지. 발행일 최신순이고, 발행일이 없는 기사는 맨 뒤에 둔다.
- * categoryName이 null이면 '미분류'다.
+ * 검색어에 맞는 기사만 고르는 조건. 검색어가 비어 있으면 undefined(조건 없음)다.
+ * 공백으로 나눈 단어가 모두 들어 있어야 맞는 기사로 본다. 단어마다 한국어 제목, 한국어 요약, 원제 중
+ * 어디에 있어도 되고, 대소문자는 가리지 않는다.
+ */
+export function keywordCondition(keyword: string): SQL | undefined {
+  const words = keyword.split(" ").filter(Boolean);
+  if (words.length === 0) return undefined;
+
+  return and(
+    ...words.map((word) => {
+      const pattern = `%${escapeLikePattern(word)}%`;
+      return or(
+        ilike(articles.titleKo, pattern),
+        ilike(articles.summaryKo, pattern),
+        ilike(articles.originalTitle, pattern),
+      );
+    }),
+  );
+}
+
+// LIKE 패턴에서 특별한 뜻을 가진 \, %, _를 글자 그대로 찾게 한다(PostgreSQL LIKE의 기본 이스케이프 문자는 \).
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+/**
+ * 대시보드에 보여 줄 기사 한 페이지. 카테고리 필터와 검색어를 함께 적용한다.
+ * 발행일 최신순이고, 발행일이 없는 기사는 맨 뒤에 둔다. categoryName이 null이면 '미분류'다.
  * 없는 페이지를 요청하면 마지막 페이지를 돌려준다.
  */
-export async function getArticles(filter: CategoryFilter = "all", requestedPage = 1) {
+export async function getArticles({ filter, keyword }: DashboardQuery, requestedPage = 1) {
   await requireUser();
 
-  const where =
+  const where = and(
     filter === "all"
       ? undefined
       : filter === "uncategorized"
         ? isNull(articles.categoryId)
-        : eq(articles.categoryId, filter);
+        : eq(articles.categoryId, filter),
+    keywordCondition(keyword),
+  );
 
   const [{ total }] = await db.select({ total: count() }).from(articles).where(where);
   const pageCount = Math.max(1, Math.ceil(total / ARTICLES_PER_PAGE));

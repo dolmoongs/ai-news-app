@@ -6,6 +6,32 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ArticleListItem } from "@/lib/articles";
 
 const gridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6";
+const textLinkClassName =
+  "rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
+
+/** 검색 중일 때 카드 목록 위에 보여 주는 결과 수와 [검색 지우기]. */
+export function SearchSummary({
+  keyword,
+  count,
+  clearHref,
+}: {
+  keyword: string;
+  count: number;
+  clearHref: string;
+}) {
+  return (
+    <p role="status" className="text-sm break-keep text-muted-foreground">
+      <span className="font-medium wrap-anywhere text-foreground">&apos;{keyword}&apos;</span> 검색
+      결과 <span className="tabular-nums">{count}</span>건
+      <span aria-hidden className="mx-1.5">
+        ·
+      </span>
+      <Link href={clearHref} scroll={false} className={textLinkClassName}>
+        검색 지우기
+      </Link>
+    </p>
+  );
+}
 
 export function NewsList({ articles }: { articles: ArticleListItem[] }) {
   return (
@@ -21,23 +47,36 @@ export function NewsList({ articles }: { articles: ArticleListItem[] }) {
 }
 
 /**
- * 보여 줄 기사가 없을 때의 안내.
- * filtered가 true면 기사는 있지만 고른 카테고리에 해당하는 것이 없는 경우다.
+ * 보여 줄 기사가 없는 이유.
+ * - none: 기사가 하나도 없다.
+ * - category: 기사는 있지만 고른 카테고리에 해당하는 것이 없다.
+ * - search: 검색어에 맞는 기사가 없다. clearHref는 검색어만 지운 주소다.
  */
-export function NewsEmptyState({ filtered }: { filtered: boolean }) {
+export type EmptyReason =
+  | { kind: "none" }
+  | { kind: "category" }
+  | { kind: "search"; keyword: string; clearHref: string };
+
+/** 보여 줄 기사가 없을 때의 안내. */
+export function NewsEmptyState({ reason }: { reason: EmptyReason }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-16 text-center">
       <div className="flex size-12 items-center justify-center rounded-full bg-muted">
         <Newspaper className="size-6 text-muted-foreground" aria-hidden />
       </div>
-      {filtered ? (
+      {reason.kind === "search" ? (
+        <>
+          <p className="font-medium break-keep wrap-anywhere">
+            &apos;{reason.keyword}&apos;에 해당하는 기사가 없습니다.
+          </p>
+          <Link href={reason.clearHref} scroll={false} className={textLinkClassName}>
+            검색 지우기
+          </Link>
+        </>
+      ) : reason.kind === "category" ? (
         <>
           <p className="font-medium break-keep">이 카테고리에 해당하는 기사가 없습니다.</p>
-          <Link
-            href="/dashboard"
-            scroll={false}
-            className="rounded-sm text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
+          <Link href="/dashboard" scroll={false} className={textLinkClassName}>
             전체 보기
           </Link>
         </>

@@ -3,10 +3,24 @@ import { Suspense } from "react";
 
 import { CategoryFilter, CategoryFilterSkeleton } from "@/components/CategoryFilter";
 import { FetchNewsButton } from "@/components/FetchNewsButton";
-import { NewsEmptyState, NewsList, NewsListSkeleton } from "@/components/NewsList";
+import {
+  NewsEmptyState,
+  NewsList,
+  NewsListSkeleton,
+  SearchSummary,
+  type EmptyReason,
+} from "@/components/NewsList";
 import { Pagination } from "@/components/Pagination";
+import { SearchForm, SearchFormSkeleton } from "@/components/SearchForm";
 import { getArticles } from "@/lib/articles";
-import { getCategoriesWithCounts, parseCategoryFilter, parsePage } from "@/lib/categories";
+import { getCategoriesWithCounts } from "@/lib/categories";
+import {
+  dashboardHref,
+  parseCategoryFilter,
+  parseKeyword,
+  parsePage,
+  type DashboardQuery,
+} from "@/lib/dashboard-url";
 
 export const metadata: Metadata = {
   title: "대시보드 | AI 뉴스 수집기",
@@ -25,6 +39,11 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
         </div>
         <FetchNewsButton />
       </div>
+
+      {/* 검색창은 주소를 브라우저에서 읽는다(useSearchParams). 미리 렌더링할 때는 자리 표시만 그린다. */}
+      <Suspense fallback={<SearchFormSkeleton />}>
+        <SearchForm />
+      </Suspense>
 
       <Suspense
         fallback={
@@ -46,12 +65,24 @@ async function DashboardContent({
 }: {
   searchParams: PageProps<"/dashboard">["searchParams"];
 }) {
-  const query = await searchParams;
-  const filter = parseCategoryFilter(query.category);
+  const params = await searchParams;
+  const query: DashboardQuery = {
+    filter: parseCategoryFilter(params.category),
+    keyword: parseKeyword(params.q),
+  };
   const [{ categories, total, uncategorized }, articlePage] = await Promise.all([
-    getCategoriesWithCounts(),
-    getArticles(filter, parsePage(query.page)),
+    getCategoriesWithCounts(query.keyword),
+    getArticles(query, parsePage(params.page)),
   ]);
+
+  // 검색어만 지우고 고른 카테고리는 남긴 주소.
+  const clearSearchHref = dashboardHref({ ...query, keyword: "" });
+  // 검색 중이면 total도 검색 결과 수이므로, 검색 여부를 먼저 본다.
+  const emptyReason: EmptyReason = query.keyword
+    ? { kind: "search", keyword: query.keyword, clearHref: clearSearchHref }
+    : total > 0
+      ? { kind: "category" }
+      : { kind: "none" };
 
   return (
     <>
@@ -59,19 +90,22 @@ async function DashboardContent({
         categories={categories}
         total={total}
         uncategorized={uncategorized}
-        active={filter}
+        query={query}
       />
       {articlePage.items.length > 0 ? (
         <>
+          {query.keyword && (
+            <SearchSummary
+              keyword={query.keyword}
+              count={articlePage.total}
+              clearHref={clearSearchHref}
+            />
+          )}
           <NewsList articles={articlePage.items} />
-          <Pagination
-            filter={filter}
-            page={articlePage.page}
-            pageCount={articlePage.pageCount}
-          />
+          <Pagination query={query} page={articlePage.page} pageCount={articlePage.pageCount} />
         </>
       ) : (
-        <NewsEmptyState filtered={total > 0} />
+        <NewsEmptyState reason={emptyReason} />
       )}
     </>
   );

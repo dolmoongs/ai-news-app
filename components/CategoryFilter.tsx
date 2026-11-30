@@ -2,7 +2,11 @@ import Link from "next/link";
 
 import { AddCategoryDialog } from "@/components/AddCategoryDialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { categoryHref, type CategoryFilter as Filter } from "@/lib/categories";
+import {
+  dashboardHref,
+  type CategoryFilter as Filter,
+  type DashboardQuery,
+} from "@/lib/dashboard-url";
 import { cn } from "@/lib/utils";
 
 const chip =
@@ -17,11 +21,15 @@ type Props = {
   categories: { id: number; name: string; articleCount: number }[];
   total: number;
   uncategorized: number;
-  active: Filter;
+  /** 지금 보고 있는 조건. 칩을 누르면 검색어는 그대로 두고 카테고리만 바꿔 1페이지로 간다. */
+  query: DashboardQuery;
 };
 
-/** 카드 목록 위의 카테고리 칩 줄. 순서는 전체 → 카테고리들 → 미분류 → [+ 카테고리 추가]. */
-export function CategoryFilter({ categories, total, uncategorized, active }: Props) {
+/**
+ * 카드 목록 위의 카테고리 칩 줄. 순서는 전체 → 카테고리들 → 미분류 → [+ 카테고리 추가].
+ * 검색 중이면 칩의 기사 수도 검색 결과 기준이다.
+ */
+export function CategoryFilter({ categories, total, uncategorized, query }: Props) {
   const items: { key: string; label: string; count: number; filter: Filter }[] = [
     { key: "all", label: "전체", count: total, filter: "all" },
     ...categories.map((category) => ({
@@ -37,11 +45,11 @@ export function CategoryFilter({ categories, total, uncategorized, active }: Pro
     <nav aria-label="카테고리">
       <ul className="flex flex-wrap gap-2">
         {items.map((item) => {
-          const isActive = item.filter === active;
+          const isActive = item.filter === query.filter;
           return (
             <li key={item.key}>
               <Link
-                href={categoryHref(item.filter)}
+                href={dashboardHref({ filter: item.filter, keyword: query.keyword })}
                 scroll={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(chip, isActive ? chipActive : chipIdle)}
