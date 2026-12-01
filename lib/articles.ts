@@ -43,6 +43,22 @@ function escapeLikePattern(value: string): string {
 }
 
 /**
+ * 지금까지 수집한 뉴스의 총 개수(PRD LIST-10). 카테고리 필터와 검색어와 상관없이 전체를 센다.
+ * 세지 못하면 null을 돌려준다. 그러면 대시보드는 개수 배지만 빼고 나머지 화면을 그대로 보여 준다.
+ */
+export async function countAllArticles(): Promise<number | null> {
+  await requireUser();
+
+  try {
+    const [{ total }] = await db.select({ total: count() }).from(articles);
+    return total;
+  } catch (error) {
+    console.error("뉴스 개수 조회 실패", error);
+    return null;
+  }
+}
+
+/**
  * 대시보드에 보여 줄 기사 한 페이지. 카테고리 필터와 검색어를 함께 적용한다.
  * 발행일 최신순이고, 발행일이 없는 기사는 맨 뒤에 둔다. categoryName이 null이면 '미분류'다.
  * 없는 페이지를 요청하면 마지막 페이지를 돌려준다.

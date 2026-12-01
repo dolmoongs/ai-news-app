@@ -10,6 +10,7 @@ import {
   SearchSummary,
   type EmptyReason,
 } from "@/components/NewsList";
+import { NewsCountBadge, NewsCountBadgeSkeleton } from "@/components/NewsCountBadge";
 import { Pagination } from "@/components/Pagination";
 import { SearchForm, SearchFormSkeleton } from "@/components/SearchForm";
 import { getArticles } from "@/lib/articles";
@@ -32,7 +33,13 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
       {/* 제목과 가져오기 버튼은 요청마다 달라지지 않으므로 정적 셸에 들어간다. */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">최신 AI 뉴스</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight">최신 AI 뉴스</h1>
+            {/* 총 뉴스 수는 로그인 확인과 DB 조회를 하므로 따로 스트리밍한다. */}
+            <Suspense fallback={<NewsCountBadgeSkeleton />}>
+              <NewsCountBadge />
+            </Suspense>
+          </div>
           <p className="text-sm break-keep text-muted-foreground">
             TechCrunch와 The Verge의 AI 기사를 한국어로 요약했습니다.
           </p>
