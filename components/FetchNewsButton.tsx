@@ -1,24 +1,24 @@
 "use client";
 
-import { useTransition } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
+import { useFetchNews } from "@/components/FetchNewsProvider";
 import { Button } from "@/components/ui/button";
 import { fetchNews } from "@/lib/news-actions";
 
-const errorMessage = "뉴스를 가져오지 못했습니다. 다시 시도해 주세요.";
+const ERROR_MESSAGE = "뉴스를 가져오지 못했습니다. 다시 시도해 주세요.";
 
 /** 대시보드 제목 오른쪽의 [뉴스 가져오기] 버튼(PRD FETCH-1, FETCH-6, FETCH-7). */
 export function FetchNewsButton() {
-  const [pending, startTransition] = useTransition();
+  const { pending, startTransition } = useFetchNews();
 
   function handleClick() {
     startTransition(async () => {
       try {
         const result = await fetchNews();
         if (result.status === "error") {
-          toast.error(errorMessage);
+          toast.error(ERROR_MESSAGE);
           return;
         }
 
@@ -41,7 +41,7 @@ export function FetchNewsButton() {
           toast.success(title, { description });
         }
       } catch {
-        toast.error(errorMessage);
+        toast.error(ERROR_MESSAGE);
       }
     });
   }

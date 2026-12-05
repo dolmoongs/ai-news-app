@@ -169,7 +169,7 @@ TechCrunch와 The Verge의 AI 기사를 한국어로 요약했습니다.
 | 상태 | 표시 |
 |---|---|
 | 기본 | `RefreshCw` + "뉴스 가져오기" |
-| 진행 중 | 버튼 비활성화(`disabled`, `aria-busy="true"`), 아이콘에 `animate-spin`, 글자 "가져오는 중…". 버튼 아래에 `text-xs text-muted-foreground`로 "번역과 요약에 1분쯤 걸릴 수 있습니다."를 보여 줍니다. |
+| 진행 중 | 버튼 비활성화(`disabled`, `aria-busy="true"`), 아이콘에 `animate-spin`, 글자 "가져오는 중…". 버튼 아래에 `text-xs text-muted-foreground`로 "번역과 요약에 1분쯤 걸릴 수 있습니다."를 보여 줍니다. 카드 그리드 맨 앞에는 자리 표시 카드를 넣습니다(5장 '뉴스 가져오는 중'). |
 | 끝남 | 버튼이 기본 상태로 돌아가고, 목록이 갱신되며, 토스트를 띄웁니다(7장 문구 참고). |
 
 총 뉴스 수 배지(PRD LIST-10). 컴포넌트는 `components/NewsCountBadge.tsx`입니다.
@@ -363,7 +363,8 @@ shadcn `Card`로 만들고, 기본 스타일이 아래 표와 다르면 `classNa
 | 기사가 하나도 없음(LIST-7) | 그리드 자리에 `flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center`. `bg-muted` 원 안에 `Newspaper` 아이콘, 제목 "아직 뉴스가 없습니다"(`font-medium`), 설명 "[뉴스 가져오기]를 눌러 시작하세요."(`text-sm text-muted-foreground`) |
 | 고른 카테고리에 기사가 없음 | 같은 틀에 "이 카테고리에 해당하는 기사가 없습니다."와 [전체 보기] 링크. 칩 줄은 그대로 보여 줍니다. |
 | 검색 결과 없음 | 같은 틀에 "'OpenAI'에 해당하는 기사가 없습니다."와 [검색 지우기] 링크(카테고리는 유지). 검색창과 칩 줄은 그대로 보여 줍니다. |
-| 목록 불러오는 중 | 카드 목록을 `<Suspense>`로 감싸고, fallback으로 카드 9개 모양의 `Skeleton`을 그리드에 그립니다(썸네일, 메타 줄, 제목 2줄, 요약 3줄 높이를 흉내 냄). |
+| 목록 불러오는 중 | 카드 목록을 `<Suspense>`로 감싸고, fallback으로 카드 9개 모양의 `Skeleton`을 그리드에 그립니다(썸네일, 메타 줄, 제목 2줄, 요약 3줄 높이를 흉내 냄). 카드 하나의 모양은 `components/NewsCardSkeleton.tsx`입니다. |
+| 뉴스 가져오는 중 | 카드 그리드 맨 앞에 같은 `NewsCardSkeleton`을 **한 줄**만 넣습니다(모바일 1개, 태블릿 2개, 데스크톱 3개). 기존 카드는 그 뒤에 그대로 둡니다. 빈 상태 안내가 나올 자리면 안내 대신 자리 표시 한 줄을 보여 줍니다. 진행 안내는 버튼 아래 문구가 맡으므로 자리 표시는 `aria-hidden`입니다. 끝나면(성공, 실패 모두) 사라집니다. |
 | 알림 | `sonner` 토스트. 성공은 `toast.success`, 일부 실패는 `toast.warning`, 실패는 `toast.error`. 기본 위치(오른쪽 아래)를 씁니다. |
 
 ---

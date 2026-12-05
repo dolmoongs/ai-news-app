@@ -10,6 +10,9 @@ export type DashboardQuery = { filter: CategoryFilter; keyword: string };
 /** 검색어 최대 길이. 넘는 부분은 버린다. */
 export const KEYWORD_MAX_LENGTH = 100;
 
+/** 쿼리가 없는 대시보드 주소(전체 목록의 1페이지). */
+export const DASHBOARD_PATH = "/dashboard";
+
 const UNCATEGORIZED = "uncategorized";
 
 type SearchParamValue = string | string[] | undefined;
@@ -44,11 +47,7 @@ export function parsePage(value: SearchParamValue): number {
  * 연속된 공백은 하나로 줄이고 앞뒤 공백을 지우며, KEYWORD_MAX_LENGTH자까지만 쓴다. 없으면 빈 문자열이다.
  */
 export function parseKeyword(value: SearchParamValue): string {
-  return (firstValue(value) ?? "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, KEYWORD_MAX_LENGTH)
-    .trim();
+  return (firstValue(value) ?? "").replace(/\s+/g, " ").trim().slice(0, KEYWORD_MAX_LENGTH).trim();
 }
 
 /** 대시보드 주소. 전체 필터, 빈 검색어, 1페이지는 쿼리에서 생략한다. */
@@ -58,5 +57,5 @@ export function dashboardHref({ filter, keyword }: DashboardQuery, page = 1): st
   if (keyword) params.set("q", keyword);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
-  return query ? `/dashboard?${query}` : "/dashboard";
+  return query ? `${DASHBOARD_PATH}?${query}` : DASHBOARD_PATH;
 }
