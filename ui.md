@@ -12,7 +12,7 @@
 2. **색은 무채색만 씁니다.** 회색 계열 토큰으로 위계를 만들고, 빨간색(`destructive`)은 오류에만 씁니다.
 3. **주요 동작은 하나만 강조합니다.** 채워진 검은 버튼(`variant="default"`)은 [뉴스 가져오기]와 대화상자의 확인 버튼에만 씁니다. 나머지는 `outline`이나 `ghost`입니다.
 4. **상태는 항상 보이게 합니다.** 오래 걸리는 작업(뉴스 가져오기, 노션 저장)은 진행 중, 성공, 실패를 모두 화면에 표시합니다.
-5. **클릭할 수 없는 것은 클릭할 수 있어 보이면 안 됩니다.** 카드 전체에는 hover 효과를 주지 않습니다. 링크와 버튼에만 hover와 focus 스타일을 줍니다.
+5. **클릭할 수 없는 것은 클릭할 수 있어 보이면 안 됩니다.** hover와 focus 스타일은 눌러서 무언가 일어나는 곳에만 줍니다. 뉴스 카드는 어디를 눌러도 원문이 열리므로 카드에 hover 효과가 있습니다(4.6).
 
 ---
 
@@ -27,6 +27,7 @@
 | 페이지 배경 | `bg-background` |
 | 기본 글자 | `text-foreground` |
 | 보조 글자(메타 정보, 설명, 도움말) | `text-muted-foreground` |
+| 카드 요약(제목보다 한 단계 연하게) | `text-foreground/75` |
 | 카드 | `bg-card text-card-foreground` + 1px 테두리(`Card` 기본값 `ring-1 ring-foreground/10`) |
 | 선택된 칩, 주요 버튼 | `bg-primary text-primary-foreground` |
 | 카테고리 배지 | `bg-secondary text-secondary-foreground` |
@@ -49,9 +50,9 @@
 |---|---|
 | 페이지 제목(`h1`) | `text-2xl font-semibold tracking-tight` |
 | 페이지 설명 | `text-sm text-muted-foreground` |
-| 카드 제목(`h2`) | `text-base font-semibold leading-snug text-pretty break-keep line-clamp-3` |
-| 카드 요약 | `text-sm leading-relaxed break-keep` |
-| 메타 정보(출처, 날짜) | `text-xs text-muted-foreground` |
+| 카드 제목(`h2`) | `text-lg font-semibold leading-[1.45] tracking-[-0.01em] text-pretty break-keep line-clamp-3` |
+| 카드 요약 | `text-sm leading-[1.7] break-keep text-foreground/75` |
+| 메타 정보(출처, 날짜) | `text-xs text-muted-foreground`, 출처만 `font-semibold text-foreground` |
 | 칩, 버튼 글자 | `text-sm` (버튼 컴포넌트 기본값) |
 | 도움말, 오류 문구 | `text-sm text-muted-foreground` / `text-sm text-destructive` |
 
@@ -70,7 +71,7 @@
 | 페이지 안 구역 사이 | `gap-6` (`flex flex-col gap-6`) |
 | 카드 그리드 간격 | `gap-4 lg:gap-6` |
 | 카드 안쪽 여백 | `p-5`, 카드 아래 동작 영역은 `px-5 py-3` |
-| 카드 안 요소 사이 | `gap-3` |
+| 카드 안 요소 사이 | 메타 줄 → 제목 `mt-3`, 제목 → 요약 `mt-3`, 요약 줄 사이 `space-y-2` |
 | 칩 사이 | `gap-2` |
 | 모서리 | 카드 `rounded-xl`, 칩 `rounded-full`, 버튼과 입력창은 컴포넌트 기본값 |
 | 그림자 | 쓰지 않습니다. 카드는 테두리로만 구분합니다. |
@@ -278,9 +279,11 @@ Claude가 기사를 분류할 때 참고합니다.
 ┌─────────────────────────────────┐
 │ [썸네일 16:9, 있을 때만]    [X] │
 │                                 │
-│ [모델·연구]  TechCrunch · 11월 28일
+│ TechCrunch  11월 28일  [모델·연구]
+│                                 │
 │ 한국어 제목이 들어가는 자리.     │
 │ 길면 세 줄까지 보여 줍니다       │
+│                                 │
 │ • 요약 첫째 줄                   │
 │ • 요약 둘째 줄                   │
 │ • 요약 셋째 줄                   │
@@ -289,22 +292,26 @@ Claude가 기사를 분류할 때 참고합니다.
 └─────────────────────────────────┘
 ```
 
+눈이 가는 순서는 **제목 → 요약 → 출처·날짜·카테고리**입니다. 제목은 크고 진하게, 요약은 한 단계 연하게, 메타 줄은 작고 조용하게 둡니다.
+
 shadcn `Card`로 만들고, 기본 스타일이 아래 표와 다르면 `className`으로 맞춥니다.
 
 | 부분 | 규칙 |
 |---|---|
-| 카드 | `Card`에 `relative h-full gap-0 py-0`. 안쪽 여백은 본문 영역과 동작 영역이 각각 가집니다. 테두리, 모서리, 배경은 `Card` 기본값을 씁니다. hover 효과 없음. |
+| 카드 | `Card`에 `relative h-full gap-0 py-0`. 안쪽 여백은 본문 영역과 동작 영역이 각각 가집니다. 테두리, 모서리, 배경은 `Card` 기본값을 씁니다. |
+| 클릭 영역 | 카드 어디를 눌러도 원문이 새 탭에서 열립니다. 제목 링크의 `after:absolute after:inset-0`이 카드를 덮습니다. 덮개 위에서 따로 동작해야 하는 것([X], [뉴스 저장], 툴팁이 있는 날짜와 카테고리 배지)에는 `relative z-10`을 줍니다. 제목 뒤에 오는 다른 요소에는 `position`을 주지 않습니다(덮개 위로 올라와 클릭이 막힘). |
+| hover | 눌렀을 때 원문이 열리는 곳에서만 반응합니다(기준 `h2 a:hover`. [X]나 [뉴스 저장] 위에서는 반응 없음). 테두리가 진해지고(`ring-foreground/30`), 제목에 밑줄이 생기고, 썸네일이 3% 커지고(`scale-[1.03]`), "원문 보기"가 진해지며 아이콘이 오른쪽 위로 2px 움직입니다. 움직임은 200~300ms이고 `motion-safe`에서만 부드럽게 전환합니다. 그림자와 카드 들어 올리기는 쓰지 않습니다. |
 | [X] 삭제 버튼 | 카드 오른쪽 위에 `absolute top-4 right-4`로 고정합니다(4.9). 썸네일이 있으면 그 위에 놓이고, 없으면 메타 줄 오른쪽에 놓이므로 이때는 메타 줄에 `pr-8`을 주어 겹치지 않게 합니다. |
-| 썸네일 | `imageUrl`이 있을 때만 보여 줍니다. 없으면 자리를 비우지 않고 생략합니다. `next/image`에 `unoptimized`(RSS 이미지 호스트가 제각각이라 도메인 설정 없이 원본 주소를 씀), `width={1200} height={675}`, `aspect-video h-auto w-full object-cover`. 처음 화면에 바로 보이는 첫 줄 카드 3개는 `loading="eager"`, 나머지는 `lazy`. 제목이 바로 아래에 있으므로 `alt=""`. |
-| 본문 영역 | `flex flex-1 flex-col gap-3 p-5` |
-| 메타 줄 | `flex items-center gap-2 text-xs text-muted-foreground`. 카테고리 배지, 출처, 날짜 순서. 출처는 `font-medium text-foreground`로 조금 진하게. |
+| 썸네일 | `imageUrl`이 있을 때만 보여 줍니다. 없으면 자리를 비우지 않고 생략합니다. `next/image`에 `unoptimized`(RSS 이미지 호스트가 제각각이라 도메인 설정 없이 원본 주소를 씀), `width={1200} height={675}`. `aspect-video overflow-hidden border-b bg-muted`인 `div`로 감싸고 이미지는 `size-full object-cover`로 채웁니다(hover에서 커져도 본문을 침범하지 않게). 처음 화면에 바로 보이는 첫 줄 카드 3개는 `loading="eager"`, 나머지는 `lazy`. 제목이 바로 아래에 있으므로 `alt=""`. |
+| 본문 영역 | `flex flex-1 flex-col p-5` |
+| 메타 줄 | `flex items-center gap-2 text-xs text-muted-foreground`. 출처, 날짜, 카테고리 배지 순서. 출처는 `font-semibold text-foreground`로 진하게. 사이에 가운뎃점(·)을 넣지 않고 간격으로 나눕니다. |
 | 카테고리 배지 | `Badge variant="secondary"`. 미분류는 `variant="outline"`에 `text-muted-foreground`로 덜 눈에 띄게. 이름이 길면 `max-w-40 truncate`. 클릭할 수 없습니다. |
 | 출처 이름 | `techcrunch` → "TechCrunch", `theverge` → "The Verge" |
 | 날짜 | `<time dateTime={ISO 문자열}>`. 표시는 "11월 28일", `title`에 전체 날짜와 시각. `publishedAt`이 없으면 날짜를 생략합니다. |
-| 제목 | `<h2>`, 2.2의 카드 제목 클래스. 링크가 아닙니다. |
-| 요약 | `summaryKo`를 줄바꿈으로 나눠 `<ul className="list-disc space-y-1 pl-4 text-sm leading-relaxed break-keep marker:text-muted-foreground">`에 넣습니다. 3줄을 모두 보여 주고 자르지 않습니다. |
-| 동작 영역 | `CardFooter`(기본값 `border-t bg-muted/50`)에 `mt-auto justify-between px-5 py-3` |
-| 원문 보기 | `<a target="_blank" rel="noopener noreferrer">`, `inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline`, 뒤에 `ExternalLink`(`size-3.5`)와 화면 낭독기용 `<span className="sr-only">(새 탭에서 열림)</span>` |
+| 제목 | `<h2>`, 2.2의 카드 제목 클래스. 안에 원문 링크 `<a target="_blank" rel="noopener noreferrer">`를 두고, 화면 낭독기용 `<span className="sr-only">(새 탭에서 열림)</span>`을 붙입니다. 카드의 원문 링크는 이것 하나입니다. |
+| 요약 | `summaryKo`를 줄바꿈으로 나눠 `<ul className="list-disc space-y-2 pl-4 text-sm leading-[1.7] break-keep text-foreground/75 marker:text-foreground/30">`에 넣습니다. 3줄을 모두 보여 주고 자르지 않습니다. |
+| 동작 영역 | `CardFooter`에 `mt-auto justify-between bg-transparent px-5 py-3`. 위 구분선만 두고 배경색은 깔지 않습니다. |
+| 원문 보기 | 링크가 아니라 "카드를 누르면 원문이 열린다"는 표시입니다. `<span aria-hidden>`에 `pointer-events-none inline-flex items-center gap-1 text-sm text-muted-foreground`, 뒤에 `ExternalLink`(`size-3.5`). 누르면 제목 링크의 덮개가 받습니다. |
 
 날짜는 `Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" })`로 만듭니다. Vercel 서버는 UTC로 동작하므로 `timeZone`을 꼭 지정합니다. "3시간 전" 같은 상대 시간은 현재 시각이 필요해서 Cache Components와 맞지 않으므로 쓰지 않습니다.
 
@@ -363,7 +370,7 @@ shadcn `Card`로 만들고, 기본 스타일이 아래 표와 다르면 `classNa
 | 기사가 하나도 없음(LIST-7) | 그리드 자리에 `flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center`. `bg-muted` 원 안에 `Newspaper` 아이콘, 제목 "아직 뉴스가 없습니다"(`font-medium`), 설명 "[뉴스 가져오기]를 눌러 시작하세요."(`text-sm text-muted-foreground`) |
 | 고른 카테고리에 기사가 없음 | 같은 틀에 "이 카테고리에 해당하는 기사가 없습니다."와 [전체 보기] 링크. 칩 줄은 그대로 보여 줍니다. |
 | 검색 결과 없음 | 같은 틀에 "'OpenAI'에 해당하는 기사가 없습니다."와 [검색 지우기] 링크(카테고리는 유지). 검색창과 칩 줄은 그대로 보여 줍니다. |
-| 목록 불러오는 중 | 카드 목록을 `<Suspense>`로 감싸고, fallback으로 카드 9개 모양의 `Skeleton`을 그리드에 그립니다(썸네일, 메타 줄, 제목 2줄, 요약 3줄 높이를 흉내 냄). 카드 하나의 모양은 `components/NewsCardSkeleton.tsx`입니다. |
+| 목록 불러오는 중 | 카드 목록을 `<Suspense>`로 감싸고, fallback으로 카드 9개 모양의 `Skeleton`을 그리드에 그립니다(썸네일, 메타 줄, 제목 2줄, 요약 3줄, 동작 영역 높이를 흉내 냄). 카드 하나의 모양은 `components/NewsCardSkeleton.tsx`입니다. |
 | 뉴스 가져오는 중 | 카드 그리드 맨 앞에 같은 `NewsCardSkeleton`을 **한 줄**만 넣습니다(모바일 1개, 태블릿 2개, 데스크톱 3개). 기존 카드는 그 뒤에 그대로 둡니다. 빈 상태 안내가 나올 자리면 안내 대신 자리 표시 한 줄을 보여 줍니다. 진행 안내는 버튼 아래 문구가 맡으므로 자리 표시는 `aria-hidden`입니다. 끝나면(성공, 실패 모두) 사라집니다. |
 | 알림 | `sonner` 토스트. 성공은 `toast.success`, 일부 실패는 `toast.warning`, 실패는 `toast.error`. 기본 위치(오른쪽 아래)를 씁니다. |
 
@@ -433,6 +440,7 @@ shadcn `Card`로 만들고, 기본 스타일이 아래 표와 다르면 `classNa
 - 고른 필터 칩에는 `aria-current="page"`를 붙입니다. 색만으로 선택 상태를 전달하지 않습니다.
 - 검색창은 `<form role="search">`로 감싸고, 입력창에는 `sr-only` 라벨을 붙입니다. 자리 표시 문구만으로 라벨을 대신하지 않습니다.
 - 새 탭으로 열리는 링크에는 "(새 탭에서 열림)"을 `sr-only`로 붙입니다.
+- 뉴스 카드의 링크는 제목 하나라서 화면 낭독기가 기사 제목으로 읽습니다. 키보드 포커스가 오면 카드 전체에 포커스 링을 그립니다(`has-[h2_a:focus-visible]:ring-3`).
 - 진행 중인 버튼에는 `aria-busy="true"`를 붙입니다. 결과는 토스트로 알립니다(`sonner`가 `aria-live`로 읽어 줌).
 - 제목 구조: 페이지 `h1` 하나, 카드 제목은 `h2`.
 - 칩 높이는 32px(`h-8`)로, 터치 대상 최소 크기(24px)를 넘깁니다.
