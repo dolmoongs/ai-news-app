@@ -27,6 +27,11 @@ TechCrunch와 The Verge의 AI 뉴스를 버튼 한 번으로 가져와, Claude�
 | 번역·요약·분류 | Claude API (`@anthropic-ai/sdk`), zod 4 구조화 출력 |
 | 노션 저장 | `@notionhq/notion-mcp-server` 2.6.1 + `@modelcontextprotocol/sdk` |
 
+## 사용한 플러그인
+
+- Frontend Design: UI 디자인 품질 향상
+- commit-commands: 깃 워크플로 자동화
+
 ## 시작하기
 
 ### 1. 준비물
