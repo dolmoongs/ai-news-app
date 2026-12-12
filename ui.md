@@ -113,11 +113,15 @@ npx shadcn@latest add card badge dialog input textarea label skeleton
 ```
 AI 뉴스 수집기                                  카테고리 관리   (사용자)
 ──────────────────────────────────────────────────────────────────────
+                          (페이지 내용)
+──────────────────────────────────────────────────────────────────────
+              Copyright 2026 AI 뉴스 수집기. Powered by Claude.
 ```
 
 - 헤더: `border-b`, 높이 `h-14`, 안쪽은 콘텐츠 폭(`max-w-6xl px-4`)에 맞춥니다. 화면을 내려도 따라오지 않습니다(sticky 아님).
 - 왼쪽: 앱 이름 'AI 뉴스 수집기' (`font-semibold`, `/`로 가는 링크).
 - 오른쪽: [카테고리 관리] 링크(`buttonVariants({ variant: "ghost", size: "sm" })`, M6에서 추가)와 Clerk `UserButton`.
+- 푸터: 컴포넌트는 `components/SiteFooter.tsx`이고 루트 레이아웃에서 `{children}` 바로 아래에 둡니다. `border-t`, 안쪽은 콘텐츠 폭(`max-w-6xl px-4`)에 맞추고 위아래 여백은 `py-6`입니다. 문구 "Copyright 2026 AI 뉴스 수집기. Powered by Claude."를 `text-center text-sm text-muted-foreground`로 가운데에 둡니다. 링크나 버튼이 없어서 hover와 focus 스타일은 주지 않습니다. 페이지 `main`이 `flex-1`이라 내용이 짧아도 푸터는 화면 맨 아래에 붙습니다. 연도는 Cache Components 때문에 `new Date()`로 구하지 않고 글자로 적어 둡니다.
 - 토스트: `components/ui/sonner.tsx`의 `<Toaster />`를 루트 레이아웃에 한 번만 둡니다. shadcn `sonner` 컴포넌트와 스타일은 같지만, 원본은 `next-themes` 패키지가 필요해서 그 부분만 빼고(밝은 테마 고정) 직접 두었습니다. 띄울 때는 `sonner`의 `toast`를 씁니다.
 
 ---

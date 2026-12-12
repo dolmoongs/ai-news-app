@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ClerkProvider, UserButton } from "@clerk/nextjs";
 import { koKR } from "@clerk/localizations";
+import { SiteFooter } from "@/components/SiteFooter";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -24,10 +25,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <ClerkProvider localization={koKR} afterSignOutUrl="/sign-in">
-      <html
-        lang="ko"
-        className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      >
+      <html lang="ko" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
         <body className="min-h-full flex flex-col">
           <header className="border-b">
             <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
@@ -39,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </header>
           {children}
+          <SiteFooter />
           <Toaster />
         </body>
       </html>
