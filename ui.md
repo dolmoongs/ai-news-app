@@ -36,7 +36,12 @@
 | 오류 문구, 위험한 동작 | `text-destructive`, `variant="destructive"` |
 | 포커스 링 | `focus-visible:ring-3 focus-visible:ring-ring/50` |
 
-다크 모드 전환 버튼은 이번 범위에 넣지 않습니다.
+다크 모드는 `<html>`의 `dark` 클래스로 켭니다(`@custom-variant dark`). 위 토큰만 쓰면 다크 모드에서도 따로 고칠 것이 없습니다. 토큰으로 안 되는 곳에만 `dark:` 클래스를 덧붙입니다.
+
+- 전환: 헤더 오른쪽 위의 `components/ThemeToggle.tsx`. 누를 때마다 다크/라이트를 오갑니다.
+- 저장: 고른 값은 `localStorage`의 `theme`에 저장합니다. 저장된 값이 없으면 운영체제 설정(`prefers-color-scheme`)을 따릅니다.
+- 깜빡임 방지: 루트 레이아웃 `<head>`의 인라인 스크립트(`lib/theme.ts`의 `THEME_INIT_SCRIPT`)가 첫 화면을 칠하기 전에 클래스를 붙입니다. 쿠키나 `cookies()`로 읽지 않습니다(정적 셸이 깨짐).
+- 현재 테마가 필요한 클라이언트 컴포넌트는 `lib/use-theme.ts`의 `useTheme()`을 씁니다. 서버에서는 `null`이므로, 아이콘처럼 보이는 것만 다른 경우는 `dark:hidden`/`hidden dark:block`으로 처리합니다.
 
 ### 2.2 글꼴과 글자 크기
 
@@ -78,7 +83,7 @@
 
 ### 2.4 아이콘
 
-아이콘은 `lucide-react`에서 가져옵니다. 버튼 안에서는 버튼 컴포넌트가 크기를 `size-4`로 맞춰 주므로 크기 클래스를 따로 붙이지 않습니다. 아이콘은 글자를 보조할 뿐이므로, 아이콘만 있는 버튼은 만들지 않습니다. 예외는 카드의 [X] 삭제 버튼(4.9) 하나뿐이고, 이 버튼에는 `aria-label`과 `title`로 이름을 붙입니다.
+아이콘은 `lucide-react`에서 가져옵니다. 버튼 안에서는 버튼 컴포넌트가 크기를 `size-4`로 맞춰 주므로 크기 클래스를 따로 붙이지 않습니다. 아이콘은 글자를 보조할 뿐이므로, 아이콘만 있는 버튼은 만들지 않습니다. 예외는 카드의 [X] 삭제 버튼(4.9)과 헤더의 테마 전환 버튼(`Sun`/`Moon`) 둘뿐이고, 이 버튼들에는 `aria-label`과 `title`로 이름을 붙입니다.
 
 | 용도 | 아이콘 |
 |---|---|
@@ -111,7 +116,7 @@ npx shadcn@latest add card badge dialog input textarea label skeleton
 모든 페이지에 공통으로 들어가는 틀입니다. 루트 레이아웃(`app/layout.tsx`)에 있습니다.
 
 ```
-AI 뉴스 수집기                                  카테고리 관리   (사용자)
+AI 뉴스 수집기                           카테고리 관리   (☾/☀)  (사용자)
 ──────────────────────────────────────────────────────────────────────
                           (페이지 내용)
 ──────────────────────────────────────────────────────────────────────
@@ -120,9 +125,9 @@ AI 뉴스 수집기                                  카테고리 관리   (사�
 
 - 헤더: `border-b`, 높이 `h-14`, 안쪽은 콘텐츠 폭(`max-w-6xl px-4`)에 맞춥니다. 화면을 내려도 따라오지 않습니다(sticky 아님).
 - 왼쪽: 앱 이름 'AI 뉴스 수집기' (`font-semibold`, `/`로 가는 링크).
-- 오른쪽: [카테고리 관리] 링크(`buttonVariants({ variant: "ghost", size: "sm" })`, M6에서 추가)와 Clerk `UserButton`.
+- 오른쪽: [카테고리 관리] 링크(`buttonVariants({ variant: "ghost", size: "sm" })`, M6에서 추가), 테마 전환 버튼(`variant="ghost" size="icon"`, 라이트일 때 `Moon`, 다크일 때 `Sun`, 이름은 "다크 모드로 전환"/"라이트 모드로 전환"), Clerk `UserButton`. Clerk 화면은 `ClerkProvider`의 `appearance.variables`에 색 토큰(`var(--…)`)을 넘겨서 테마를 따라가게 합니다.
 - 푸터: 컴포넌트는 `components/SiteFooter.tsx`이고 루트 레이아웃에서 `{children}` 바로 아래에 둡니다. `border-t`, 안쪽은 콘텐츠 폭(`max-w-6xl px-4`)에 맞추고 위아래 여백은 `py-6`입니다. 문구 "Copyright 2026 AI 뉴스 수집기. Powered by Claude."를 `text-center text-sm text-muted-foreground`로 가운데에 둡니다. 링크나 버튼이 없어서 hover와 focus 스타일은 주지 않습니다. 페이지 `main`이 `flex-1`이라 내용이 짧아도 푸터는 화면 맨 아래에 붙습니다. 연도는 Cache Components 때문에 `new Date()`로 구하지 않고 글자로 적어 둡니다.
-- 토스트: `components/ui/sonner.tsx`의 `<Toaster />`를 루트 레이아웃에 한 번만 둡니다. shadcn `sonner` 컴포넌트와 스타일은 같지만, 원본은 `next-themes` 패키지가 필요해서 그 부분만 빼고(밝은 테마 고정) 직접 두었습니다. 띄울 때는 `sonner`의 `toast`를 씁니다.
+- 토스트: `components/ui/sonner.tsx`의 `<Toaster />`를 루트 레이아웃에 한 번만 둡니다. shadcn `sonner` 컴포넌트와 스타일은 같지만, 원본은 `next-themes` 패키지가 필요해서 그 부분만 빼고 `useTheme()`으로 현재 테마를 넘기도록 직접 두었습니다. 띄울 때는 `sonner`의 `toast`를 씁니다.
 
 ---
 

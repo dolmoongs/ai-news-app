@@ -126,5 +126,10 @@
   }
   html {
     @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    /* 스크롤바, 폼 기본 컨트롤도 어둡게 그린다. */
+    color-scheme: dark;
   }
 }
